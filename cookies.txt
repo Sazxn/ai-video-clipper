@@ -1,0 +1,4 @@
+for path in ["/app/cookies.txt", "/etc/secrets/cookies.txt"]:
+    if os.path.exists(path):
+        ydl_opts["cookiefile"] = path
+        break
