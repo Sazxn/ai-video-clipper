@@ -1,8 +1,9 @@
 import os
 import json
+import shutil
 import subprocess
 import uuid
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -13,10 +14,12 @@ from google import genai
 app = FastAPI()
 
 OUTPUT_DIR = "clips"
+TEMP_DIR = "temp_downloads"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+os.makedirs(TEMP_DIR, exist_ok=True)
 app.mount("/clips", StaticFiles(directory=OUTPUT_DIR), name="clips")
 
-# Change "base" to "tiny" to prevent memory crashes on Render Free Tier
+# Fast, lightweight Whisper model
 whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
 ai_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
@@ -24,14 +27,12 @@ class ClipRequest(BaseModel):
     url: str
     vertical_crop: bool = True
 
-# Serve the frontend website at the root URL
 @app.get("/")
 def serve_home():
     return FileResponse("index.html")
 
 def download_video(url: str, job_id: str) -> str:
-    os.makedirs("temp_downloads", exist_ok=True)
-    output_path = f"temp_downloads/{job_id}.mp4"
+    output_path = os.path.join(TEMP_DIR, f"{job_id}.mp4")
     ydl_opts = {
         "format": "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best",
         "outtmpl": output_path,
@@ -40,13 +41,10 @@ def download_video(url: str, job_id: str) -> str:
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([url])
     return output_path
-   
-    whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
 
 def transcribe_video(video_path: str) -> str:
     segments, _ = whisper_model.transcribe(video_path, beam_size=1, vad_filter=True)
     return "\n".join([f"[{s.start:.2f} -> {s.end:.2f}] {s.text}" for s in segments])
-
 
 def find_highlights(transcript: str) -> list:
     prompt = f"""
@@ -75,59 +73,42 @@ def cut_clip(input_path: str, start: float, end: float, output_path: str, vertic
     ])
     subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
 
+def process_pipeline(video_path: str, job_id: str, vertical_crop: bool) -> list:
+    transcript = transcribe_video(video_path)
+    highlights = find_highlights(transcript)
+    results = []
+    for idx, clip in enumerate(highlights):
+        clip_filename = f"{job_id}_clip_{idx+1}.mp4"
+        clip_filepath = os.path.join(OUTPUT_DIR, clip_filename)
+        cut_clip(video_path, clip["start"], clip["end"], clip_filepath, vertical_crop)
+        results.append({
+            "title": clip["title"],
+            "start": clip["start"],
+            "end": clip["end"],
+            "download_url": f"/clips/{clip_filename}"
+        })
+    if os.path.exists(video_path):
+        os.remove(video_path)
+    return results
+
 @app.post("/api/generate-clips")
 def generate_clips(req: ClipRequest):
     job_id = str(uuid.uuid4())
     try:
         video_path = download_video(req.url, job_id)
-        transcript = transcribe_video(video_path)
-        highlights = find_highlights(transcript)
-        results = []
-        for idx, clip in enumerate(highlights):
-            clip_filename = f"{job_id}_clip_{idx+1}.mp4"
-            clip_filepath = os.path.join(OUTPUT_DIR, clip_filename)
-            cut_clip(video_path, clip["start"], clip["end"], clip_filepath, req.vertical_crop)
-            results.append({
-                "title": clip["title"],
-                "start": clip["start"],
-                "end": clip["end"],
-                "download_url": f"/clips/{clip_filename}"
-            })
-        if os.path.exists(video_path):
-            os.remove(video_path)
-        return {"status": "success", "clips": results}
+        clips = process_pipeline(video_path, job_id, req.vertical_crop)
+        return {"status": "success", "clips": clips}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-        import shutil
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
-
-# ... keep your existing routes and functions ...
 
 @app.post("/api/upload-clip")
 async def upload_and_clip(file: UploadFile = File(...), vertical_crop: bool = Form(True)):
     job_id = str(uuid.uuid4())
-    video_path = f"/tmp/{job_id}_{file.filename}"
+    video_path = os.path.join(TEMP_DIR, f"{job_id}_{file.filename}")
     try:
         with open(video_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
-
-        transcript = transcribe_video(video_path)
-        highlights = find_highlights(transcript)
-        results = []
-        for idx, clip in enumerate(highlights):
-            clip_filename = f"{job_id}_clip_{idx+1}.mp4"
-            clip_filepath = os.path.join(OUTPUT_DIR, clip_filename)
-            cut_clip(video_path, clip["start"], clip["end"], clip_filepath, vertical_crop)
-            results.append({
-                "title": clip["title"],
-                "start": clip["start"],
-                "end": clip["end"],
-                "download_url": f"/clips/{clip_filename}"
-            })
-        if os.path.exists(video_path):
-            os.remove(video_path)
-        return {"status": "success", "clips": results}
+        clips = process_pipeline(video_path, job_id, vertical_crop)
+        return {"status": "success", "clips": clips}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-     
