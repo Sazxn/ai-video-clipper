@@ -103,4 +103,36 @@ def generate_clips(req: ClipRequest):
         return {"status": "success", "clips": results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+        import shutil
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+
+# ... keep your existing routes and functions ...
+
+@app.post("/api/upload-clip")
+async def upload_and_clip(file: UploadFile = File(...), vertical_crop: bool = Form(True)):
+    job_id = str(uuid.uuid4())
+    video_path = f"/tmp/{job_id}_{file.filename}"
+    try:
+        with open(video_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        transcript = transcribe_video(video_path)
+        highlights = find_highlights(transcript)
+        results = []
+        for idx, clip in enumerate(highlights):
+            clip_filename = f"{job_id}_clip_{idx+1}.mp4"
+            clip_filepath = os.path.join(OUTPUT_DIR, clip_filename)
+            cut_clip(video_path, clip["start"], clip["end"], clip_filepath, vertical_crop)
+            results.append({
+                "title": clip["title"],
+                "start": clip["start"],
+                "end": clip["end"],
+                "download_url": f"/clips/{clip_filename}"
+            })
+        if os.path.exists(video_path):
+            os.remove(video_path)
+        return {"status": "success", "clips": results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
      
