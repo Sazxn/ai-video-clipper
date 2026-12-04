@@ -34,14 +34,14 @@ def download_video(url: str, job_id: str) -> str:
         "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
         "outtmpl": output_path,
         "quiet": True,
+        "js_runtimes": {"deno": {}},
         "extractor_args": {
             "youtube": {
-                "player_client": ["tv", "web_safari", "default"]
+                "player_client": ["web_creator", "default"]
             }
         },
     }
 
-    # Load cookies from Render Environment Variable if provided
     cookies_data = os.environ.get("YOUTUBE_COOKIES")
     if cookies_data:
         cookie_path = f"/tmp/{job_id}_cookies.txt"
