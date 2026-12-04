@@ -73,7 +73,11 @@ def cut_clip(input_path: str, start: float, end: float, output_path: str, vertic
     cmd = ["ffmpeg", "-y", "-ss", str(start), "-i", input_path, "-t", str(duration)]
     if vertical:
         cmd.extend(["-vf", "crop=ih*(9/16):ih"])
-    cmd.extend(["-c:v", "libx264", "-preset", "fast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", output_path])
+    cmd.extend([
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
+        "-c:a", "aac", "-b:a", "128k",
+        output_path
+    ])
     subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
 
 @app.post("/api/generate-clips")
