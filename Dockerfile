@@ -12,4 +12,4 @@ RUN pip install --no-cache-dir --upgrade -r requirements.txt
 
 COPY . .
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "if [ -n \"$COOKIES_BASE64\" ]; then echo \"$COOKIES_BASE64\" | base64 -d > /app/cookies.txt; fi && uvicorn main:app --host 0.0.0.0 --port 8000"]
