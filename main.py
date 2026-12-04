@@ -44,13 +44,14 @@ def download_video(url: str, job_id: str) -> str:
     ydl_opts = {
         "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
         "outtmpl": output_path,
-        "quiet": True,
+        "quiet": False, # Enable logs in your container console
     }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
     except yt_dlp.utils.DownloadError as exc:
-        raise ProcessingError("The video could not be downloaded") from exc
+        # Include str(exc) so you can see the exact reason in the UI/logs
+        raise ProcessingError(f"Download failed: {str(exc)}") from exc
     return output_path
 
 def transcribe_video(video_path: str) -> str:
