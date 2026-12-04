@@ -30,22 +30,17 @@ def serve_home():
     return FileResponse("index.html")
 
 def download_video(url: str, job_id: str) -> str:
-    output_path = f"/tmp/{job_id}.mp4"
-    # On Windows, use current temp directory instead of /tmp
     os.makedirs("temp_downloads", exist_ok=True)
     output_path = f"temp_downloads/{job_id}.mp4"
-
     ydl_opts = {
-        "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+        "format": "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best",
         "outtmpl": output_path,
         "quiet": True,
-        "js_runtimes": {"deno": {}},
     }
-
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([url])
     return output_path
-    
+   
     whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
 
 def transcribe_video(video_path: str) -> str:
