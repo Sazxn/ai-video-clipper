@@ -1,4 +1,8 @@
-for path in ["/app/cookies.txt", "/etc/secrets/cookies.txt"]:
-    if os.path.exists(path):
-        ydl_opts["cookiefile"] = path
-        break
+# Netscape HTTP Cookie File
+# http://curl.haxx.se/rfc/cookie_spec.html
+# This is a generated file!  Do not edit.
+
+.youtube.com	TRUE	/	TRUE	1798761600	VISITOR_INFO1_LIVE	example_token_value
+.youtube.com	TRUE	/	TRUE	1798761600	LOGIN_INFO	example_login_token
+.youtube.com	TRUE	/	TRUE	1798761600	__Secure-1PSID	example_psid_value
+.youtube.com	TRUE	/	TRUE	1798761600	__Secure-3PSID	example_3psid_value
