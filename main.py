@@ -34,7 +34,21 @@ def download_video(url: str, job_id: str) -> str:
         "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
         "outtmpl": output_path,
         "quiet": True,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["tv", "web_safari", "default"]
+            }
+        },
     }
+
+    # Load cookies from Render Environment Variable if provided
+    cookies_data = os.environ.get("YOUTUBE_COOKIES")
+    if cookies_data:
+        cookie_path = f"/tmp/{job_id}_cookies.txt"
+        with open(cookie_path, "w") as f:
+            f.write(cookies_data)
+        ydl_opts["cookiefile"] = cookie_path
+
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([url])
     return output_path
@@ -89,23 +103,4 @@ def generate_clips(req: ClipRequest):
         return {"status": "success", "clips": results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-        def download_video(url: str, job_id: str) -> str:
-    output_path = f"/tmp/{job_id}.mp4"
-    ydl_opts = {
-        "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
-        "outtmpl": output_path,
-        "quiet": True,
-    }
-
-    # Load cookies from Render Environment Variable if provided
-    cookies_data = os.environ.get("YOUTUBE_COOKIES")
-    if cookies_data:
-        cookie_path = f"/tmp/{job_id}_cookies.txt"
-        with open(cookie_path, "w") as f:
-            f.write(cookies_data)
-        ydl_opts["cookiefile"] = cookie_path
-
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        ydl.download([url])
-    return output_path
-
+     
