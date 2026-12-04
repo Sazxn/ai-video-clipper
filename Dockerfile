@@ -1,8 +1,10 @@
 FROM python:3.11-slim
 
-# Install FFmpeg, curl, unzip, and Deno (default JS runtime for yt-dlp)
-RUN apt-get update && apt-get install -y ffmpeg curl unzip && rm -rf /var/lib/apt/lists/* && \
-    curl -fsSL https://deno.land | DENO_INSTALL=/usr/local sh
+# Copy official Deno binary directly (no curl/unzip needed)
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
+
+# Install FFmpeg
+RUN apt-get update && apt-get install -y ffmpeg && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
