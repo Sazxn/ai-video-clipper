@@ -3,288 +3,112 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ClipForge AI — Watermark-Free Video Clipper</title>
-  <style>
-    :root {
-      --bg: #09090b;
-      --card: #121216;
-      --border: #27272a;
-      --primary: #6366f1;
-      --primary-hover: #4f46e5;
-      --emerald: #10b981;
-      --emerald-hover: #059669;
-      --text: #fafafa;
-      --muted: #a1a1aa;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 45%);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 48px 20px;
-    }
-    .container { width: 100%; max-width: 720px; }
-    header { text-align: center; margin-bottom: 32px; }
-    .badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: rgba(99, 102, 241, 0.15);
-      color: #a5b4fc;
-      border: 1px solid rgba(99, 102, 241, 0.3);
-      margin-bottom: 12px;
-    }
-    h1 { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
-    header p { color: var(--muted); font-size: 1rem; }
-
-    .card {
-      background: rgba(18, 18, 22, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-    }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      background: #09090b;
-      padding: 6px;
-      border-radius: 12px;
-      margin-bottom: 20px;
-      border: 1px solid var(--border);
-    }
-    .tab {
-      flex: 1;
-      padding: 10px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .tab.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
-
-    .panel { display: none; }
-    .panel.active { display: block; }
-
-    .input-group { display: flex; gap: 10px; flex-wrap: wrap; }
-    input[type="text"], input[type="file"] {
-      flex: 1;
-      min-width: 220px;
-      padding: 14px 16px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #09090b;
-      color: var(--text);
-      font-size: 15px;
-      outline: none;
-      transition: border 0.2s;
-    }
-    input[type="text"]:focus { border-color: var(--primary); }
-
-    button.action-btn {
-      padding: 14px 24px;
-      border: none;
-      border-radius: 12px;
-      background: var(--primary);
-      color: white;
-      font-weight: 600;
-      font-size: 15px;
-      cursor: pointer;
-      transition: 0.2s;
-      white-space: nowrap;
-    }
-    button.action-btn:hover { background: var(--primary-hover); }
-    button.action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .options {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      font-size: 14px;
-      color: var(--muted);
-    }
-    .toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text); }
-    .toggle input { width: 18px; height: 18px; accent-color: var(--primary); }
-
-    .status-box {
-      display: none;
-      margin-top: 20px;
-      padding: 18px;
-      border-radius: 14px;
-      background: rgba(99, 102, 241, 0.1);
-      border: 1px solid rgba(99, 102, 241, 0.3);
-      text-align: center;
-    }
-    .spinner {
-      width: 24px; height: 24px;
-      border: 3px solid rgba(165, 180, 252, 0.3);
-      border-top-color: #818cf8;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin: 0 auto 10px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .error-box {
-      display: none;
-      margin-top: 20px;
-      padding: 16px;
-      border-radius: 14px;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      font-size: 14px;
-    }
-
-    .results { margin-top: 28px; display: grid; gap: 20px; }
-    .clip-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
-    }
-    .clip-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
-    .clip-title { font-size: 1.1rem; font-weight: 700; }
-    .clip-time { font-size: 12px; color: var(--muted); background: #09090b; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border); }
-    video { width: 100%; max-height: 440px; border-radius: 12px; background: #000; margin-bottom: 14px; }
-    .download-btn {
-      display: inline-block;
-      text-decoration: none;
-      padding: 10px 18px;
-      border-radius: 10px;
-      background: var(--emerald);
-      color: #fff;
-      font-weight: 600;
-      font-size: 14px;
-      transition: 0.2s;
-    }
-    .download-btn:hover { background: var(--emerald-hover); }
-  </style>
+  <title>AI Video Clipper (No Watermark)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-  <div class="container">
-    <header>
-      <span class="badge">AI-POWERED • ZERO WATERMARKS</span>
-      <h1>ClipForge AI</h1>
-      <p>Turn long videos from websites or local files into viral short clips in seconds.</p>
-    </header>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col items-center p-6 md:p-12">
+  <div class="max-w-2xl w-full space-y-6">
+    <div class="text-center space-y-2">
+      <h1 class="text-3xl md:text-4xl font-bold tracking-tight">AI Video Clipper</h1>
+      <p class="text-slate-400">Paste a video link from YouTube, Twitch, or Vimeo. Zero watermarks.</p>
+    </div>
 
-    <div class="card">
-      <div class="tabs">
-        <button class="tab active" onclick="switchTab('url')">Website URL</button>
-        <button class="tab" onclick="switchTab('file')">Upload MP4 File</button>
+    <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-4">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input id="videoUrl" type="text" placeholder="https://youtube.com..." 
+               class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none">
+        <button onclick="processVideo()" id="submitBtn"
+                class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded-xl font-semibold transition">
+          Generate Clips
+        </button>
       </div>
 
-      <div id="panel-url" class="panel active">
-        <div class="input-group">
-          <input id="videoUrl" type="text" placeholder="Paste YouTube, Vimeo, Twitch, or X link...">
-          <button class="action-btn" id="urlBtn" onclick="processUrl()">Generate Clips</button>
-        </div>
-      </div>
-
-      <div id="panel-file" class="panel">
-        <div class="input-group">
-          <input id="videoFile" type="file" accept="video/*">
-          <button class="action-btn" id="fileBtn" onclick="processFile()">Clip Video</button>
-        </div>
-      </div>
-
-      <div class="options">
-        <label class="toggle">
-          <input type="checkbox" id="verticalCrop" checked>
-          <span>Auto-crop to 9:16 Vertical (TikTok / Reels / Shorts)</span>
-        </label>
-        <span>100% Watermark-Free</span>
+      <div class="flex items-center gap-2 text-sm text-slate-300">
+        <input type="checkbox" id="verticalCrop" checked class="w-4 h-4 accent-indigo-600">
+        <label for="verticalCrop">Auto-crop to 9:16 Vertical (TikTok / Shorts / Reels)</label>
       </div>
     </div>
 
-    <div id="status" class="status-box">
-      <div class="spinner"></div>
-      <div id="statusText" style="font-weight:600; color:#c7d2fe;">Extracting video & running AI analysis...</div>
-      <div style="font-size:12px; color:var(--muted); margin-top:4px;">Fast mode enabled • Usually completes in 20–45 seconds</div>
+    <div id="status" class="hidden bg-indigo-950/50 border border-indigo-800/60 text-indigo-300 p-4 rounded-xl text-center text-sm">
+      Downloading video, transcribing audio, and cutting clips... This usually takes 1–2 minutes.
     </div>
 
-    <div id="errorBox" class="error-box"></div>
-    <div id="results" class="results"></div>
+    <div id="errorBox" class="hidden bg-red-950/50 border border-red-800/60 text-red-300 p-4 rounded-xl text-sm"></div>
+
+    <div id="results" class="grid gap-6 pt-2"></div>
   </div>
 
   <script>
-    function switchTab(tab) {
-      document.querySelectorAll('.tab').forEach((t, i) => {
-        t.classList.toggle('active', (tab === 'url' && i === 0) || (tab === 'file' && i === 1));
-      });
-      document.getElementById('panel-url').classList.toggle('active', tab === 'url');
-      document.getElementById('panel-file').classList.toggle('active', tab === 'file');
-    }
-
-    function renderClips(clips) {
-      const results = document.getElementById('results');
-      results.innerHTML = clips.map(clip => `
-        <div class="clip-card">
-          <div class="clip-header">
-            <div class="clip-title">${clip.title}</div>
-            <div class="clip-time">${clip.start.toFixed(1)}s – ${clip.end.toFixed(1)}s</div>
-          </div>
-          <video src="${clip.download_url}" controls></video>
-          <a href="${clip.download_url}" download class="download-btn">Download Clean MP4</a>
-        </div>
-      `).join('');
-    }
-
-    async function processUrl() {
+    async function processVideo() {
       const url = document.getElementById('videoUrl').value.trim();
-      if (!url) return alert("Please paste a video link.");
-      await runJob('/api/generate-clips', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, vertical_crop: document.getElementById('verticalCrop').checked })
-      });
-    }
-
-    async function processFile() {
-      const fileInput = document.getElementById('videoFile');
-      if (!fileInput.files.length) return alert("Please choose a video file.");
-      const formData = new FormData();
-      formData.append('file', fileInput.files[0]);
-      formData.append('vertical_crop', document.getElementById('verticalCrop').checked);
-      await runJob('/api/upload-clip', { method: 'POST', body: formData });
-    }
-
-    async function runJob(endpoint, options) {
+      const vertical = document.getElementById('verticalCrop').checked;
       const status = document.getElementById('status');
       const errorBox = document.getElementById('errorBox');
       const results = document.getElementById('results');
-      const buttons = document.querySelectorAll('.action-btn');
+      const btn = document.getElementById('submitBtn');
 
-      buttons.forEach(b => b.disabled = true);
-      status.style.display = 'block';
-      errorBox.style.display = 'none';
+      if (!url) {
+        alert("Please paste a valid website video URL.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Processing...";
+      status.classList.remove('hidden');
+      errorBox.classList.add('hidden');
       results.innerHTML = '';
 
       try {
-        const res = await fetch(endpoint, options);
+        const res = await fetch('/api/generate-clips', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url, vertical_crop: vertical })
+        });
+
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Failed to process video.");
-        renderClips(data.clips);
+
+        if (!res.ok) {
+          throw new Error(data.detail || "Failed to process video.");
+        }
+
+        data.clips.forEach(clip => {
+          const card = document.createElement('div');
+          card.className = 'bg-slate-900 p-5 rounded-2xl border border-slate-800 space-y-3';
+
+          const header = document.createElement('div');
+          header.className = 'flex justify-between items-start gap-4';
+
+          const title = document.createElement('h3');
+          title.className = 'font-semibold text-lg';
+          title.textContent = clip.title;
+
+          const timing = document.createElement('span');
+          timing.className = 'text-xs text-slate-400 whitespace-nowrap';
+          timing.textContent = `${Number(clip.start).toFixed(1)}s – ${Number(clip.end).toFixed(1)}s`;
+
+          header.append(title, timing);
+
+          const video = document.createElement('video');
+          video.src = clip.download_url;
+          video.controls = true;
+          video.className = 'w-full rounded-xl max-h-96 bg-black';
+
+          const download = document.createElement('a');
+          download.href = clip.download_url;
+          download.download = '';
+          download.className = 'inline-block px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold transition';
+          download.textContent = 'Download MP4 (No Watermark)';
+
+          card.append(header, video, download);
+          results.appendChild(card);
+        });
       } catch (err) {
         errorBox.textContent = "Error: " + err.message;
-        errorBox.style.display = 'block';
+        errorBox.classList.remove('hidden');
       } finally {
-        buttons.forEach(b => b.disabled = false);
-        status.style.display = 'none';
+        btn.disabled = false;
+        btn.textContent = "Generate Clips";
+        status.classList.add('hidden');
       }
     }
   </script>

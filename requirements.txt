@@ -4,4 +4,3 @@ yt-dlp
 faster-whisper
 google-genai
 pydantic
-python-multipart
