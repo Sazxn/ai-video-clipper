@@ -16,7 +16,8 @@ OUTPUT_DIR = "clips"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 app.mount("/clips", StaticFiles(directory=OUTPUT_DIR), name="clips")
 
-whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
+# Change "base" to "tiny" to prevent memory crashes on Render Free Tier
+whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
 ai_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
 class ClipRequest(BaseModel):
