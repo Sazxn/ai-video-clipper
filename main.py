@@ -31,29 +31,21 @@ def serve_home():
 
 def download_video(url: str, job_id: str) -> str:
     output_path = f"/tmp/{job_id}.mp4"
+    # On Windows, use current temp directory instead of /tmp
+    os.makedirs("temp_downloads", exist_ok=True)
+    output_path = f"temp_downloads/{job_id}.mp4"
+
     ydl_opts = {
         "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
         "outtmpl": output_path,
         "quiet": True,
         "js_runtimes": {"deno": {}},
-        "extractor_args": {
-            "youtube": {
-                "player_client": ["web_creator", "default"]
-            }
-        },
     }
-
-    cookies_data = os.environ.get("YOUTUBE_COOKIES")
-    if cookies_data:
-        cookie_path = f"/tmp/{job_id}_cookies.txt"
-        with open(cookie_path, "w") as f:
-            f.write(cookies_data)
-        ydl_opts["cookiefile"] = cookie_path
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([url])
     return output_path
-
+    
 def transcribe_video(video_path: str) -> str:
     segments, _ = whisper_model.transcribe(video_path)
     return "\n".join([f"[{s.start:.2f} -> {s.end:.2f}] {s.text}" for s in segments])
