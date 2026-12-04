@@ -41,17 +41,28 @@ def serve_home():
 
 def download_video(url: str, job_id: str) -> str:
     output_path = os.path.join(tempfile.gettempdir(), f"{job_id}.mp4")
+    
     ydl_opts = {
         "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
         "outtmpl": output_path,
-        "quiet": False, # Enable logs in your container console
+        "quiet": False,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["tv", "mweb", "web"],
+            }
+        },
     }
+
+    cookie_path = "/app/cookies.txt"
+    if os.path.exists(cookie_path):
+        ydl_opts["cookiefile"] = cookie_path
+
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
     except yt_dlp.utils.DownloadError as exc:
-        # Include str(exc) so you can see the exact reason in the UI/logs
         raise ProcessingError(f"Download failed: {str(exc)}") from exc
+        
     return output_path
 
 def transcribe_video(video_path: str) -> str:
