@@ -6,91 +6,119 @@
   <title>AI Video Clipper (No Watermark)</title>
   <script src="https://tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-white min-h-screen flex flex-col items-center p-6 md:p-12">
+<body class="bg-slate-950 text-white min-h-screen flex flex-col items-center p-6 md:p-12 font-sans">
   <div class="max-w-2xl w-full space-y-6">
     <div class="text-center space-y-2">
       <h1 class="text-3xl md:text-4xl font-bold tracking-tight">AI Video Clipper</h1>
-      <p class="text-slate-400">Paste a video link from YouTube, Twitch, or Vimeo. Zero watermarks.</p>
+      <p class="text-slate-400">Clip videos from websites or upload an MP4 directly. Zero watermarks.</p>
     </div>
 
-    <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-4">
-      <div class="flex flex-col sm:flex-row gap-3">
-        <input id="videoUrl" type="text" placeholder="https://youtube.com..." 
-               class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none">
-        <button onclick="processVideo()" id="submitBtn"
-                class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded-xl font-semibold transition">
-          Generate Clips
-        </button>
+    <div class="bg-slate-900/70 p-6 rounded-2xl border border-slate-800 space-y-5">
+      <!-- URL Input -->
+      <div class="space-y-2">
+        <label class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Option 1: Paste Website Link</label>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="videoUrl" type="text" placeholder="https://vimeo.com... or YouTube link"
+                 class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none">
+          <button onclick="processUrl()" id="urlBtn"
+                  class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded-xl font-semibold transition">
+            Clip Link
+          </button>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2 text-sm text-slate-300">
+      <div class="border-t border-slate-800"></div>
+
+      <!-- File Upload Input -->
+      <div class="space-y-2">
+        <label class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Option 2: Upload Video File (100% Reliable)</label>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="videoFile" type="file" accept="video/*"
+                 class="flex-1 text-sm text-slate-300 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-slate-800 file:text-white hover:file:bg-slate-700 bg-slate-950 border border-slate-700 rounded-xl p-1.5">
+          <button onclick="processFile()" id="fileBtn"
+                  class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-xl font-semibold transition">
+            Clip File
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-sm text-slate-300 pt-1">
         <input type="checkbox" id="verticalCrop" checked class="w-4 h-4 accent-indigo-600">
         <label for="verticalCrop">Auto-crop to 9:16 Vertical (TikTok / Shorts / Reels)</label>
       </div>
     </div>
 
-    <div id="status" class="hidden bg-indigo-950/50 border border-indigo-800/60 text-indigo-300 p-4 rounded-xl text-center text-sm">
-      Downloading video, transcribing audio, and cutting clips... This usually takes 1–2 minutes.
+    <div id="status" class="hidden bg-indigo-950/60 border border-indigo-800 text-indigo-300 p-4 rounded-xl text-center text-sm">
+      Processing video with AI... Please wait 1–2 minutes.
     </div>
 
-    <div id="errorBox" class="hidden bg-red-950/50 border border-red-800/60 text-red-300 p-4 rounded-xl text-sm"></div>
+    <div id="errorBox" class="hidden bg-red-950/60 border border-red-800 text-red-300 p-4 rounded-xl text-sm"></div>
 
     <div id="results" class="grid gap-6 pt-2"></div>
   </div>
 
   <script>
-    async function processVideo() {
+    function renderClips(clips) {
+      const results = document.getElementById('results');
+      clips.forEach(clip => {
+        results.innerHTML += `
+          <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 space-y-3">
+            <div class="flex justify-between items-start gap-4">
+              <h3 class="font-semibold text-lg">${clip.title}</h3>
+              <span class="text-xs text-slate-400 whitespace-nowrap">${clip.start.toFixed(1)}s – ${clip.end.toFixed(1)}s</span>
+            </div>
+            <video src="${clip.download_url}" controls class="w-full rounded-xl max-h-96 bg-black"></video>
+            <a href="${clip.download_url}" download class="inline-block px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold transition">
+              Download MP4 (No Watermark)
+            </a>
+          </div>
+        `;
+      });
+    }
+
+    async function processUrl() {
       const url = document.getElementById('videoUrl').value.trim();
-      const vertical = document.getElementById('verticalCrop').checked;
+      if (!url) return alert("Please paste a video URL.");
+      await runJob('/api/generate-clips', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, vertical_crop: document.getElementById('verticalCrop').checked })
+      });
+    }
+
+    async function processFile() {
+      const fileInput = document.getElementById('videoFile');
+      if (!fileInput.files.length) return alert("Please select a video file.");
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+      formData.append('vertical_crop', document.getElementById('verticalCrop').checked);
+      await runJob('/api/upload-clip', { method: 'POST', body: formData });
+    }
+
+    async function runJob(endpoint, options) {
       const status = document.getElementById('status');
       const errorBox = document.getElementById('errorBox');
       const results = document.getElementById('results');
-      const btn = document.getElementById('submitBtn');
+      const urlBtn = document.getElementById('urlBtn');
+      const fileBtn = document.getElementById('fileBtn');
 
-      if (!url) {
-        alert("Please paste a valid website video URL.");
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = "Processing...";
+      urlBtn.disabled = true;
+      fileBtn.disabled = true;
       status.classList.remove('hidden');
       errorBox.classList.add('hidden');
       results.innerHTML = '';
 
       try {
-        const res = await fetch('/api/generate-clips', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: url, vertical_crop: vertical })
-        });
-
+        const res = await fetch(endpoint, options);
         const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.detail || "Failed to process video.");
-        }
-
-        data.clips.forEach(clip => {
-          results.innerHTML += `
-            <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 space-y-3">
-              <div class="flex justify-between items-start gap-4">
-                <h3 class="font-semibold text-lg">${clip.title}</h3>
-                <span class="text-xs text-slate-400 whitespace-nowrap">${clip.start.toFixed(1)}s – ${clip.end.toFixed(1)}s</span>
-              </div>
-              <video src="${clip.download_url}" controls class="w-full rounded-xl max-h-96 bg-black"></video>
-              <a href="${clip.download_url}" download class="inline-block px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold transition">
-                Download MP4 (No Watermark)
-              </a>
-            </div>
-          `;
-        });
+        if (!res.ok) throw new Error(data.detail || "Processing failed.");
+        renderClips(data.clips);
       } catch (err) {
         errorBox.textContent = "Error: " + err.message;
         errorBox.classList.remove('hidden');
       } finally {
-        btn.disabled = false;
-        btn.textContent = "Generate Clips";
+        urlBtn.disabled = false;
+        fileBtn.disabled = false;
         status.classList.add('hidden');
       }
     }
