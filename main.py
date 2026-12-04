@@ -46,9 +46,12 @@ def download_video(url: str, job_id: str) -> str:
         ydl.download([url])
     return output_path
     
+    whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
+
 def transcribe_video(video_path: str) -> str:
-    segments, _ = whisper_model.transcribe(video_path)
+    segments, _ = whisper_model.transcribe(video_path, beam_size=1, vad_filter=True)
     return "\n".join([f"[{s.start:.2f} -> {s.end:.2f}] {s.text}" for s in segments])
+
 
 def find_highlights(transcript: str) -> list:
     prompt = f"""
